@@ -6,3 +6,6 @@ r = csv.reader(StringIO(data))
 for row in r:
   print(row) 
 
+#function name: proces_data()
+#inputs: external
+#outputs: list of lists 
