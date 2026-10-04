@@ -6,6 +6,7 @@ path = "D:\\DP STUFF\\COMPUTER SCIENCE\\Task manager database.db"
 cTimeSep = " "
 cTimeSpec = "minutes"
 cDaysInWeek = 7
+cStatus = ["New", "Ongoing", "Complete"]
 
 class Task:
     def __init__(self, ID, name, description, duration, start_time, priority, status):
@@ -24,6 +25,18 @@ class Task:
         return self.__description
     def GetDuration(self):
         return self.__duration
+    def GetStatus(self):
+        return self.__status
+    
+    def DisplayDuration(self):
+        return str(self.__duration)
+
+    def DisplayPriority(self):
+        if (self.__priority is None) or (self.__priority == False) or (self.__priority == "No"):
+            return "No"
+        else:
+            return "Yes"
+    
     def GetStartTime(self):
         if self.__start_time is None:
             return ""
@@ -31,11 +44,28 @@ class Task:
             return self.__start_time
     def GetPriority(self):
         return self.__priority
-    def GetStatus(self):
-        return self.__status
+    
+    def DisplayStatus(self):
+        return cStatus[self.__status-1]
 
     def SetPriority(self, priority):
-        self.__priority = priority
+        self.__priority = (priority == True) or (priority == "Yes")
+
+    def SetName(self, name):
+        self.__name = name
+
+    def SetDescription(self, description):
+        self.__description = description
+
+    def SetDuration(self, duration):
+        self.__duration = duration
+
+    def SetStartTime(self, start_time):
+        self.__start_time = start_time
+
+    def SetStatus(self, status):
+        self.__status = cStatus.index(status) +1
+
 #    def SetStatus(self):
         #
     def DisplayToConsole(self):
@@ -61,10 +91,49 @@ def add_task(DBconnection, DBcursor, name, description, duration, start_time, pr
     DBconnection.commit()
     print(f"Task, '{name}', added successfully.")
 
-def remove_task(name):
-    cursor.execute('DELETE FROM tasks WHERE id = ?', (name,)).commit()
-    print(f"Task ID {name} deleted.")
+def remove_task(DBconnection, DBcursor):
+    Task_ID = input("Enter task ID: ")
+    DBcursor.execute("SELECT TaskID FROM tasks WHERE TaskID = " + Task_ID + ";")
+    if DBcursor.fetchone() is None:
+        print(f"Task does not exist :(") 
+    else:
+        DBcursor.execute("DELETE FROM tasks WHERE TaskID = " + Task_ID + ";")
+        DBconnection.commit()
+        print(f"Task deleted.") 
 
+def edit_task(DBconnection, DBcursor):
+    Task_ID = input("Enter task ID: ")
+    DBcursor.execute("SELECT * FROM Tasks WHERE TaskID = " + Task_ID + ";")
+    row = DBcursor.fetchone()
+    if row is None:
+        print(f"Task does not exist :(")
+    else:
+        Original = Task(*row)
+        Edited = Original
+        temp = input("Name ("+ Edited.GetName() +"): ")
+        if temp != "":
+            Edited.SetName(temp)
+        temp = input("Description ("+ Edited.GetDescription() +"): ")
+        if temp != "":
+            Edited.SetDescription(temp)
+        temp = input("Duration ("+ Edited.DisplayDuration() +"): ")
+        if temp != "":
+            Edited.SetDuration(temp)
+        temp = input("Start time ("+ Edited.GetStartTime() +"): ")
+        if temp != "":
+            Edited.SetStartTime(temp)
+        temp = input("Priority ("+ Edited.DisplayPriority() +"): ")
+        if temp != "":
+            Edited.SetPriority(temp)
+        temp = input("Status ("+ Edited.DisplayStatus() +"): ")
+        if temp != "":
+            Edited.SetStatus(temp) 
+        DBcursor.execute("UPDATE Tasks SET Name = ?, Description = ?, Duration = ?, StartTime = ?, Priority = ?, StatusID = ? WHERE TaskID = ? ;", 
+                         (Edited.GetName(), Edited.GetDescription(), Edited.GetDuration(), Edited.GetStartTime(), Edited.GetPriority(), Edited.GetStatus(), Task_ID))
+        DBconnection.commit()        
+ 
+
+        
 def get_tasks_list_fromDB(DBcursor,StartDate:date_time, EndDate:date_time):
     
     TasksList = []
@@ -141,12 +210,11 @@ def Task_manager(DBconnection, DBcursor):
         print("Task manager main menu")
         print("To add a task, press 1")
         print("To delete a task, press 2")
-        print("To change a task's priority, press 3")
-        print("To change a task's status, press 4")
-        print('To display all tasks, press 5')
-        print("To display the current week, press 6")
-        print("To display the previous week, press 7")
-        print("To display the next week, press 8")
+        print("To edit a task, press 3")
+        print('To display all tasks, press 4')
+        print("To display the current week tasks, press 5")
+        print("To display the previous week tasks, press 6")
+        print("To display the next week tasks, press 7")
         print("To exit, press 0")
         choice = input("select option:") 
         if choice == "1":
@@ -159,24 +227,21 @@ def Task_manager(DBconnection, DBcursor):
             add_task(DBconnection, DBcursor, name, description, duration, start_time, priority, status)
 
         elif choice == "2":
-            remove_task()
+            remove_task(DBconnection, DBcursor)
 
         elif choice == "3":
-            change_priority()
+            edit_task(DBconnection, DBcursor)
 
         elif choice == "4":
-            change_status()
-
-        elif choice == "5":
            display_all_tasks(DBcursor)
 
-        elif choice == "6":
+        elif choice == "5":
             display_current_week(DBcursor)
 
-        elif choice == "7":
+        elif choice == "6":
             display_previous_week(DBcursor)
 
-        elif choice == "8":
+        elif choice == "7":
             display_next_week(DBcursor)
 
         elif choice == "0":
